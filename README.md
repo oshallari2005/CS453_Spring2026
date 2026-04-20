@@ -1,83 +1,113 @@
-# CS453_Spring2026
-CS 453: Introduction to Parallel and Distributed Processing; Spring, 2026
+# NetGameSim to MPI Distributed Algorithms Project
 
-## MPI Ping-Pong Application
+## Overview
+This project implements a distributed MPI-based system that:
+- Generates a connected weighted graph
+- Partitions the graph across MPI ranks
+- Runs Leader Election
+- Runs Distributed Dijkstra Shortest Paths
 
-This is a simple MPI (Message Passing Interface) ping-pong application written in C++ for IntelliJ CLion.
+---
 
-### Description
+## Requirements
 
-The ping-pong application demonstrates basic MPI communication between two processes. Process 0 and Process 1 exchange messages back and forth (like a ping-pong game) a specified number of times.
+- CMake 3.10+
+- OpenMPI (or MPICH)
+- C++11 compiler
+- Python3
 
-### Prerequisites
+---
 
-- CMake 3.10 or higher
-- MPI implementation (e.g., OpenMPI or MPICH)
-- IntelliJ CLion (optional, for IDE support)
-- C++ compiler with C++11 support
+## Build Instructions
 
-### Building the Project
-
-#### Using CMake (Command Line)
-
-```bash
 mkdir build
 cd build
 cmake ..
 make
-```
 
-#### Using CLion
+---
 
-1. Open the project directory in CLion
-2. CLion will automatically detect the CMakeLists.txt file
-3. Build the project using the build button or `Ctrl+F9`
+## End-to-End Example
 
-### Running the Application
+1. Generate Graph
+./tools/graph_export/run.sh configs/small.conf outputs/graph.json
 
-The ping-pong application requires exactly 2 MPI processes to run:
+2. Partition Graph
+./tools/partition/run.sh outputs/graph.json --ranks 2 --out outputs/part.json
 
-```bash
-mpirun -np 2 ./ping_pong
-```
-
-Or from the build directory:
-
-```bash
+3. Run Leader Election
 cd build
-mpirun -np 2 ./ping_pong
-```
+mpirun -np 2 ./ngs_mpi --algo leader
 
-### Expected Output
+4. Run Dijkstra
+mpirun -np 2 ./ngs_mpi --algo dijkstra --source 0
 
-When run successfully, you should see output similar to:
+---
 
-```
-Process 0 sent ping_pong_count 1 to process 1
-Process 1 received ping_pong_count 1 from process 0
-Process 1 sent ping_pong_count 2 to process 0
-Process 0 received ping_pong_count 2 from process 1
-...
-Process 0 finished ping-pong with count 10
-Process 1 finished ping-pong with count 10
-```
+## Project Structure
 
-### Project Structure
+tools/
+  graph_export/
+  partition/
 
-```
-.
-├── CMakeLists.txt          # CMake build configuration
-├── src/
-│   └── main.cpp            # Main MPI ping-pong implementation
-├── .idea/                  # CLion project configuration
-├── README.md               # This file
-└── LICENSE                 # License file
-```
+mpi_runtime/
+  src/
 
-### How It Works
+configs/
+  small.conf
+  medium.conf
 
-1. The application initializes MPI and checks that exactly 2 processes are running
-2. Processes alternate sending and receiving an integer counter
-3. The counter increments with each send operation
-4. The ping-pong continues until a predefined limit (10) is reached
-5. Both processes finalize MPI and exit
+outputs/
+  graph.json
+  part.json
+
+---
+
+## Design
+
+Graph:
+- Nodes are 0 to N-1
+- Connected graph
+- Positive weights
+
+Partition:
+- Nodes split across ranks
+- Each node belongs to one rank
+
+Leader Election:
+- Uses MPI_Allreduce
+- Finds max node ID
+
+Dijkstra:
+- Iterative relaxation
+- Uses MPI_Allreduce
+- Works for positive weights
+
+---
+
+## Metrics
+
+- runtime
+- iterations
+- messages
+- bytes sent
+
+---
+
+## Experiments
+
+Graph 1:
+- 5 nodes
+- leader = 4
+
+Graph 2:
+- 7 nodes
+- leader = 6
+
+---
+
+## Assumptions
+
+- Graph is connected
+- Positive weights
+- Unique node IDs

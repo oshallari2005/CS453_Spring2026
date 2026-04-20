@@ -12,3 +12,7 @@ add_executable(ping_pong src/main.cpp)
 
 # Link MPI libraries using modern CMake target
 target_link_libraries(ping_pong MPI::MPI_CXX)
+
+
+add_executable(ngs_mpi mpi_runtime/src/main.cpp)
+target_link_libraries(ngs_mpi MPI::MPI_CXX)
